@@ -1,0 +1,61 @@
+version: 2
+project_name: barknode-cli
+before:
+  hooks:
+    - go mod tidy
+builds:
+  - main: .
+    binary: barknode
+    ldflags:
+      - -s -w -X github.com/barknode/barknode-cli/cmd.version={{.Version}}
+    env:
+      - CGO_ENABLED=0
+    targets:
+      - linux_amd64
+      - linux_arm64
+      - darwin_amd64
+      - darwin_arm64
+      - windows_amd64
+archives:
+  - formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+checksum:
+  name_template: "checksums.txt"
+  algorithm: sha256
+signs:
+  - cmd: gpg
+    args:
+      - --batch
+      - --yes
+      - --local-user
+      - "{{ .Env.GPG_FINGERPRINT }}"
+      - --output
+      - "${signature}"
+      - --detach-sign
+      - "${artifact}"
+    artifacts: checksum
+    output: true
+sboms:
+  - artifacts: archive
+brews:
+  - name: barknode
+    repository:
+      owner: barknode
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    directory: Formula
+    homepage: https://barknode.io
+    description: Command line interface for Barknode uptime monitoring.
+    license: Apache-2.0
+    install: |
+      bin.install "barknode"
+    test: |
+      system "#{bin}/barknode", "version"
+release:
+  draft: true
+git:
+  tag_sort: -version:refname
