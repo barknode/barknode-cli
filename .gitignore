@@ -1,0 +1,7 @@
+dist/
+coverage.out
+*.test
+*.exe
+*.pem
+.env
+.DS_Store
